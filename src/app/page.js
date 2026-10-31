@@ -1,41 +1,44 @@
-import AboutSection from "@/components/AboutSection";
-import EmailSection from "@/components/EmailSection";
-import Footer from "@/components/Footer";
-import HeroSection from "@/components/HeroSection";
-import MediumBlogsSection from "@/components/MediumBlogsSection";
-import Navbar from "@/components/Navbar";
-import PhotoAlbum from "@/components/PhotoAlbum";
-import ProjectsSection from "@/components/ProjectsSection";
-import CoursesSection from "@/components/CoursesSection";
-import YouTubeVideosSection from "@/components/YouTubeVideosSection";
-import ResearchPaperSection from "@/components/ResearchPaperSection";
-import NewsletterSection from "@/components/NewsletterSection";
-import SectionDivider from "@/components/SectionDivider";
+import Navbar from '@/components/Navbar';
+import HeroSection from '@/components/HeroSection';
+import AboutSection from '@/components/AboutSection';
+import WorkSection from '@/components/WorkSection';
+import ExperienceSection from '@/components/ExperienceSection';
+import WritingSection from '@/components/WritingSection';
+import WatchSection from '@/components/WatchSection';
+import ResearchSection from '@/components/ResearchSection';
+import TeachingSection from '@/components/TeachingSection';
+import MemoriesSection from '@/components/MemoriesSection';
+import NewsletterSection from '@/components/NewsletterSection';
+import ContactSection from '@/components/ContactSection';
+import Footer from '@/components/Footer';
 
 export default function Home() {
   return (
-    <main className="relative bg-[#07070d]">
+    <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:border focus:border-ink focus:bg-paper focus:px-4 focus:py-2 focus:text-sm"
+      >
+        Skip to content
+      </a>
+
       <Navbar />
-      <HeroSection />
-      <SectionDivider />
-      <AboutSection />
-      <SectionDivider />
-      <ProjectsSection />
-      <SectionDivider />
-      <MediumBlogsSection />
-      <SectionDivider />
-      <YouTubeVideosSection />
-      <SectionDivider />
-      <ResearchPaperSection />
-      <SectionDivider />
-      <NewsletterSection />
-      <SectionDivider />
-      <CoursesSection />
-      <SectionDivider />
-      <PhotoAlbum />
-      <SectionDivider />
-      <EmailSection />
+
+      <main id="main" tabIndex={-1}>
+        <HeroSection />
+        <AboutSection />
+        <WorkSection />
+        <ExperienceSection />
+        <WritingSection />
+        <WatchSection />
+        <ResearchSection />
+        <TeachingSection />
+        <MemoriesSection />
+        <NewsletterSection />
+        <ContactSection />
+      </main>
+
       <Footer />
-    </main>
+    </>
   );
 }

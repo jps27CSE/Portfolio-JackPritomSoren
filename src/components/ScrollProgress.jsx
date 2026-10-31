@@ -1,16 +1,21 @@
 'use client';
+
 import { motion, useScroll, useSpring } from 'framer-motion';
 
+/**
+ * Two-pixel duotone progress hairline pinned to the top of the viewport.
+ */
 export default function ScrollProgress() {
   const { scrollYProgress } = useScroll();
-  const scaleY = useSpring(scrollYProgress, { stiffness: 200, damping: 30 });
+  const scaleX = useSpring(scrollYProgress, { stiffness: 220, damping: 34, mass: 0.4 });
 
   return (
     <motion.div
-      className="fixed top-0 left-0 right-0 h-[3px] z-[9997] origin-left"
+      aria-hidden="true"
+      className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left"
       style={{
-        scaleX: scaleY,
-        background: 'linear-gradient(90deg, #7c3aed, #c026d3, #06b6d4)',
+        scaleX,
+        backgroundImage: 'linear-gradient(90deg, var(--violet), var(--fuchsia))',
       }}
     />
   );

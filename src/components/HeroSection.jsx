@@ -1,189 +1,423 @@
-"use client";
-import Image from "next/image";
-import { TypeAnimation } from "react-type-animation";
-import { motion, useScroll, useTransform } from "framer-motion";
-import { useRef } from "react";
-import ParticleBackground from "./ParticleBackground";
+'use client';
 
-const socialLinks = [
-  { href: "https://github.com/jps27cse", icon: "/github-icon.svg", alt: "GitHub" },
-  { href: "https://www.linkedin.com/in/jps27cse/", icon: "/linkedin-icon.svg", alt: "LinkedIn" },
-  { href: "https://www.threads.net/@jps.27", icon: "/threads-app-icon.svg", alt: "Threads" },
-  { href: "https://www.youtube.com/@jps27", icon: "/youtube.svg", alt: "YouTube" },
-  { href: "https://medium.com/@jackpritomsoren", icon: "/medium.svg", alt: "Medium" },
-  { href: "https://dev.to/jps27cse", icon: "/dev-to.svg", alt: "Dev.to" },
-];
+import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { EASE, EASE_IO } from '@/lib/motion';
+import { floatingTechs, identity, marqueeBands, roles, socials } from '@/lib/data';
+import { MarqueeBand } from '@/components/primitives/Marquee';
+import MagneticButton from '@/components/primitives/MagneticButton';
+import { useMediaQuery } from '@/lib/utils';
 
-const floatingTechs = [
-  { icon: "/nextjs-icon.svg", label: "Next.js", x: "85%", y: "12%", delay: 0 },
-  { icon: "/angular-icon.svg", label: "Angular", x: "15%", y: "10%", delay: 0.5 },
-  { icon: "/springboot-icon.svg", label: "Spring Boot", x: "10%", y: "72%", delay: 1 },
-  { icon: "/ai-icon.svg", label: "AI", x: "88%", y: "68%", delay: 1.5 },
-  { icon: "/nodejs-icon.svg", label: "Node.js", x: "5%", y: "42%", delay: 2 },
-];
+/* ------------------------------------------------------------------ *
+ * Typed rotator
+ *
+ * A single self-rescheduling state machine — type, hold, delete, gap.
+ * Every word is stacked into the same grid cell as an invisible sibling,
+ * so the cell reserves the widest word and the line never reflows.
+ * ------------------------------------------------------------------ */
+const TYPE_MS = 70;
+const DELETE_MS = 32;
+const HOLD_MS = 2300;
+const GAP_MS = 280;
+const START_MS = 60;
 
-const HeroSection = () => {
-  const sectionRef = useRef(null);
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, 200]);
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+function TypedRoles() {
+  const reduce = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [wordIndex, setWordIndex] = useState(0);
+  const [charCount, setCharCount] = useState(0);
 
-  const resumeLink = "https://drive.usercontent.google.com/u/0/uc?id=1bfN0q31juRxuzT7hsPZDsbgtRO-DWlUF&export=download";
+  useEffect(() => {
+    if (reduce) {
+      setWordIndex(0);
+      setCharCount(roles[0].length);
+      return;
+    }
+
+    let timer;
+    let visible = true;
+    let word = 0;
+    let chars = 0;
+    let phase = 'type';
+
+    function step() {
+      if (!visible || document.hidden) return;
+
+      let delay = TYPE_MS;
+
+      if (phase === 'hold') {
+        phase = 'delete';
+        delay = 30;
+      } else if (phase === 'delete') {
+        chars -= 1;
+        if (chars <= 0) {
+          chars = 0;
+          word = (word + 1) % roles.length;
+          setWordIndex(word);
+          phase = 'type';
+          delay = GAP_MS;
+        } else {
+          delay = DELETE_MS;
+        }
+      } else {
+        chars += 1;
+        if (chars >= roles[word].length) {
+          phase = 'hold';
+          delay = HOLD_MS;
+        }
+      }
+
+      setCharCount(chars);
+      timer = setTimeout(step, delay);
+    }
+
+    function restart() {
+      visible = !document.hidden;
+      clearTimeout(timer);
+      if (visible) timer = setTimeout(step, START_MS);
+    }
+
+    timer = setTimeout(step, START_MS);
+    document.addEventListener('visibilitychange', restart);
+
+    return () => {
+      visible = false;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', restart);
+    };
+  }, [reduce]);
+
+  const current = roles[wordIndex];
 
   return (
-    <section
-      ref={sectionRef}
-      id="hero"
-      className="relative min-h-screen flex items-center justify-center overflow-hidden"
-    >
-      <ParticleBackground count={80} color="rgba(168, 85, 247, 0.3)" />
+    <span className="relative inline-grid align-baseline text-left">
+      <span className="sr-only">{roles.join(', ')}</span>
 
-      <motion.div className="absolute inset-0" style={{ y, opacity }}>
-        <div className="absolute top-1/4 -left-32 w-[500px] h-[500px] bg-violet-600/10 rounded-full blur-[120px] pulse-glow" />
-        <div className="absolute bottom-1/4 -right-32 w-[500px] h-[500px] bg-fuchsia-600/10 rounded-full blur-[120px] pulse-glow" style={{ animationDelay: "-1.5s" }} />
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-cyan-600/5 rounded-full blur-[150px] pulse-glow" style={{ animationDelay: "-3s" }} />
+      {/* Invisible siblings reserve the widest word's width. */}
+      {roles.map((r) => (
+        <span
+          key={r}
+          aria-hidden="true"
+          className="invisible col-start-1 row-start-1 whitespace-nowrap"
+        >
+          {r}
+          <span className="caret" />
+        </span>
+      ))}
+
+      <span
+        aria-hidden="true"
+        className="duotone duotone-shimmer col-start-1 row-start-1 whitespace-nowrap"
+      >
+        {current.slice(0, reduce ? current.length : charCount)}
+        <span className="caret" />
+      </span>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Portrait — 3D tilt driven by the pointer, inner image counter-parallax
+ * ------------------------------------------------------------------ */
+function Portrait() {
+  const wrapRef = useRef(null);
+  const canHover = useMediaQuery('(hover: hover) and (pointer: fine)');
+  const reduce = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const tilt = canHover && !reduce;
+
+  const [px, setPx] = useState(0);
+  const [py, setPy] = useState(0);
+
+  // Springs are always instantiated; we just read them as zero when tilt is off.
+  const springCfg = { stiffness: 150, damping: 20, mass: 0.5 };
+  const springX = useSpring(px, springCfg);
+  const springY = useSpring(py, springCfg);
+
+  const rotY = tilt ? springX * 9 : 0;
+  const rotX = tilt ? springY * -7 : 0;
+  const imgX = tilt ? springX * -14 : 0;
+  const imgY = tilt ? springY * -14 : 0;
+
+  function onPointerMove(e) {
+    if (!tilt || e.pointerType !== 'mouse' || !wrapRef.current) return;
+    const r = wrapRef.current.getBoundingClientRect();
+    setPx((e.clientX - r.left) / r.width - 0.5);
+    setPy((e.clientY - r.top) / r.height - 0.5);
+  }
+
+  function reset() {
+    setPx(0);
+    setPy(0);
+  }
+
+  return (
+    <div
+      ref={wrapRef}
+      className="relative mx-auto aspect-[4/5] w-full max-w-[20rem] select-none sm:max-w-[24rem] lg:max-w-none"
+      style={{ perspective: '1200px' }}
+      onPointerMove={onPointerMove}
+      onPointerLeave={reset}
+    >
+      {/* Accent slab peeking out behind the print */}
+      <motion.div
+        aria-hidden="true"
+        className="absolute -bottom-3 -right-3 -top-3 -z-10 bg-violet sm:-bottom-4 sm:-right-4 sm:-top-4"
+        animate={reduce ? undefined : { rotate: [-2.5, -1.5, -2.5] }}
+        transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
+        style={{ rotate: -2 }}
+      />
+
+      <motion.div
+        className="relative h-full w-full overflow-hidden border border-hairline-2 bg-surface shadow-[0_50px_90px_-60px_rgba(18,16,14,0.65)]"
+        style={{ rotateY: rotY, rotateX: rotX }}
+      >
+        <motion.div
+          className="h-full w-full"
+          style={{ x: imgX, y: imgY, scale: tilt ? 1.06 : 1 }}
+        >
+          <Image
+            src="/images/pp.png"
+            alt={`${identity.first} ${identity.last}`}
+            fill
+            priority
+            sizes="(max-width: 640px) 20rem, (max-width: 1024px) 24rem, 26rem"
+            className="object-cover object-center"
+          />
+        </motion.div>
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 mix-blend-multiply"
+          style={{
+            backgroundImage:
+              'linear-gradient(200deg, rgba(109,40,217,0.14), transparent 45%, rgba(192,38,211,0.12))',
+          }}
+        />
       </motion.div>
 
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 lg:px-12 grid lg:grid-cols-2 gap-12 items-center">
+      {/* Orbiting tech chips */}
+      {floatingTechs.map((tech) => (
         <motion.div
-          initial={{ opacity: 0, y: 60 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className="text-center lg:text-left"
+          key={tech.label}
+          className="absolute hidden items-center gap-2 border border-hairline-2 bg-paper px-2.5 py-1.5 text-xs font-medium text-ink shadow-[0_10px_28px_-18px_rgba(18,16,14,0.7)] lg:flex"
+          style={{ left: tech.x, top: tech.y }}
+          animate={reduce ? undefined : { y: [0, -9, 0] }}
+          transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut', delay: tech.i * 0.6 }}
         >
+          {/* Local SVG — next/image rejects SVG sources with a 400, so
+              these bypass the optimiser. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={tech.icon} alt="" width={16} height={16} aria-hidden="true" />
+          {tech.label}
+        </motion.div>
+      ))}
 
+      {/* Role badge */}
+      <motion.div
+        className="absolute -bottom-4 -left-2 border border-hairline bg-ink px-4 py-2.5 text-xs font-medium text-paper shadow-[0_18px_44px_-28px_rgba(18,16,14,0.9)] sm:-left-5"
+        initial={{ opacity: 0, rotate: -6, y: 14 }}
+        animate={{ opacity: 1, rotate: -2, y: 0 }}
+        transition={{ duration: 0.8, ease: EASE, delay: 0.85 }}
+      >
+        {identity.role}
+      </motion.div>
+    </div>
+  );
+}
 
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-tight mb-6">
-            <span className="text-white/90">Hi, I&apos;m </span>
-            <span className="gradient-text">Jack Pritom Soren</span>
-            <br />
-            <TypeAnimation
-              sequence={[
-                "Software Engineer",
-                2000,
-                "Full-Stack Engineer",
-                2000,
-                "Problem Solver",
-                2000,
-                "Content Creator",
-                2000,
-              ]}
-              wrapper="span"
-              speed={50}
-              repeat={Infinity}
-              className="gradient-text-duo text-4xl sm:text-5xl lg:text-6xl"
-            />
+/* ------------------------------------------------------------------ *
+ * Hero
+ * ------------------------------------------------------------------ */
+export default function HeroSection() {
+  const sectionRef = useRef(null);
+  const reduce = useMediaQuery('(prefers-reduced-motion: reduce)');
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, 80]);
+  // Keep the hero fully crisp while the user is only slightly scrolled;
+  // only begin fading once a meaningful amount of the section has passed.
+  const contentOpacity = useTransform(scrollYProgress, [0.3, 1], [1, 0]);
+
+  return (
+    <section ref={sectionRef} id="hero" className="relative overflow-hidden pb-0 pt-28 md:pt-36">
+      {/* Accent field — a soft duotone wash, no canvas */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          backgroundImage:
+            'radial-gradient(46rem 30rem at 78% 16%, rgba(109,40,217,0.10), transparent 62%), radial-gradient(38rem 26rem at 6% 80%, rgba(192,38,211,0.09), transparent 60%)',
+        }}
+      />
+
+      <motion.div
+        className="shell grid items-center gap-16 lg:grid-cols-12 lg:gap-10"
+        style={reduce ? undefined : { y: contentY, opacity: contentOpacity }}
+      >
+        {/* ---- Statement ---- */}
+        <div className="lg:col-span-7">
+          <motion.p
+            className="section-label flex items-center gap-2.5"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: EASE, delay: 0.05 }}
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-ok opacity-60 animate-ping-soft" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
+            </span>
+            {identity.availability} · {identity.location}
+          </motion.p>
+
+          <h1 className="mt-6 display-xl font-medium">
+            <span className="split-line" style={{ perspective: '1000px' }}>
+              <motion.span
+                className="block will-change-transform"
+                initial={{ y: '110%', rotateX: -40, opacity: 0 }}
+                animate={{ y: '0%', rotateX: 0, opacity: 1 }}
+                transition={{ duration: 1.05, ease: EASE, delay: 0.12 }}
+              >
+                {identity.first}
+              </motion.span>
+            </span>
+            <span className="split-line" style={{ perspective: '1000px' }}>
+              <motion.span
+                className="duotone duotone-shimmer block will-change-transform"
+                initial={{ y: '110%', rotateX: -40, opacity: 0 }}
+                animate={{ y: '0%', rotateX: 0, opacity: 1 }}
+                transition={{ duration: 1.05, ease: EASE, delay: 0.2 }}
+              >
+                {identity.last}
+                <span className="text-ink">.</span>
+              </motion.span>
+            </span>
           </h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
+            className="mt-7 flex flex-wrap items-baseline gap-x-3 font-display text-[length:clamp(1.5rem,1rem+2vw,2.75rem)] leading-tight tracking-[-0.03em]"
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.6 }}
-            className="text-gray-400 text-lg lg:text-xl leading-relaxed max-w-xl mx-auto lg:mx-0 mb-8"
+            transition={{ duration: 0.8, ease: EASE, delay: 0.34 }}
           >
-            Full-Stack Software Engineer specializing in React.js, Next.js, Angular, TypeScript, Node.js, NestJS, Spring Boot, and Docker. Passionate about building scalable, high-performance, and AI-powered web applications.
+            <span className="text-ink-3">I build as a</span>
+            <TypedRoles />
+          </motion.p>
+
+          <motion.p
+            className="lead mt-6 max-w-xl"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: EASE, delay: 0.42 }}
+          >
+            {identity.bio}
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            className="mt-9 flex flex-wrap items-center gap-3"
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6, duration: 0.6 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-8"
+            transition={{ duration: 0.8, ease: EASE, delay: 0.5 }}
           >
-            <a href="#contact">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="btn-primary px-8 py-4 text-lg"
+            <MagneticButton href="#contact" className="btn btn-accent btn-wipe" cursor="Say hello">
+              Start a project
+              <span aria-hidden="true" className="arrow arrow-nudge">
+                →
+              </span>
+            </MagneticButton>
+
+            <MagneticButton href={identity.resumeUrl} className="btn btn-ghost" cursor="Download">
+              Résumé
+              <svg
+                aria-hidden="true"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                Hire Me
-              </motion.button>
-            </a>
-            <motion.a
-              href={resumeLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="btn-secondary px-8 py-4 text-lg inline-flex items-center justify-center gap-2"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                <path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              Download CV
-            </motion.a>
+            </MagneticButton>
           </motion.div>
 
-          <motion.div
+          <motion.ul
+            className="mt-10 flex flex-wrap items-center gap-2"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.8, duration: 0.6 }}
-            className="flex flex-wrap gap-3 justify-center lg:justify-start"
+            transition={{ duration: 0.8, ease: EASE, delay: 0.62 }}
           >
-            {socialLinks.map((social) => (
-              <motion.a
-                key={social.alt}
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                whileHover={{ scale: 1.2, y: -4 }}
-                whileTap={{ scale: 0.9 }}
-                className="glass p-3 rounded-xl hover:bg-white/5 transition-all duration-300 group"
-              >
-                <Image src={social.icon} alt={social.alt} width={22} height={22} className="opacity-70 group-hover:opacity-100 transition-opacity" />
-              </motion.a>
+            <li className="section-label pr-2">Elsewhere</li>
+            {socials.map((s) => (
+              <li key={s.label}>
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor={s.cursor}
+                  className="chip transition-colors duration-300 hover:border-ink hover:text-ink"
+                >
+                  {s.label}
+                  <span aria-hidden="true" className="arrow arrow-out text-ink-3">
+                    ↗
+                  </span>
+                </a>
+              </li>
             ))}
-          </motion.div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className="relative flex justify-center"
-        >
-          <motion.div
-            animate={{ boxShadow: ["0 0 30px rgba(168,85,247,0.3)", "0 0 60px rgba(168,85,247,0.6)", "0 0 30px rgba(168,85,247,0.3)"] }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            className="relative w-[300px] h-[300px] lg:w-[400px] lg:h-[400px] rounded-full overflow-hidden glass-strong"
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-violet-500/20 via-fuchsia-500/20 to-cyan-500/20 rounded-full" />
-            <Image
-              src="/images/pp.png"
-              alt="Jack Pritom Soren"
-              className="object-cover object-center"
-              fill
-              priority
-              sizes="(max-width: 768px) 300px, 400px"
-            />
-          </motion.div>
-
-          {floatingTechs.map((tech) => (
-            <motion.div
-              key={tech.label}
-              className="absolute glass p-3 rounded-xl hidden lg:flex items-center gap-2 shadow-lg"
-              style={{ left: tech.x, top: tech.y }}
-              animate={{ y: [0, -12, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: tech.delay }}
-            >
-              <Image src={tech.icon} alt={tech.label} width={20} height={20} className="opacity-90" />
-              <span className="text-xs font-medium text-white/80">{tech.label}</span>
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-
-      <motion.div
-        animate={{ y: [0, 10, 0] }}
-        transition={{ duration: 2, repeat: Infinity }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2"
-      >
-        <div className="w-5 h-8 border-2 border-white/20 rounded-full flex justify-center">
-          <div className="w-1 h-2.5 bg-violet-400 rounded-full mt-2 animate-bounce" />
+          </motion.ul>
         </div>
+
+        {/* ---- Print ---- */}
+        <motion.div
+          className="lg:col-span-5"
+          initial={{ opacity: 0, y: 30, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 1.1, ease: EASE, delay: 0.28 }}
+        >
+          <Portrait />
+        </motion.div>
       </motion.div>
+
+      {/* Scroll hint */}
+      <motion.a
+        href="#about"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+        className="group mt-16 block md:mt-28"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.8, ease: EASE_IO, delay: 0.9 }}
+        aria-label="Scroll to about"
+      >
+        <span className="shell flex items-center gap-3">
+          <span className="section-label transition-colors duration-300 group-hover:text-ink">
+            Scroll
+          </span>
+          <span aria-hidden="true" className="relative block h-8 w-px overflow-hidden bg-hairline-2">
+            <motion.span
+              className="absolute inset-x-0 top-0 h-3 bg-ink"
+              animate={reduce ? undefined : { y: ['-100%', '260%'] }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          </span>
+        </span>
+      </motion.a>
+
+      {/* Statement band */}
+      <div className="mt-16 border-y border-hairline py-3 md:mt-24">
+        <MarqueeBand
+          items={marqueeBands}
+          duration={42}
+          itemClassName="font-display text-[length:clamp(1.5rem,3.4vw,3rem)] font-medium uppercase tracking-[-0.035em] text-ink"
+        />
+      </div>
     </section>
   );
-};
-
-export default HeroSection;
+}
